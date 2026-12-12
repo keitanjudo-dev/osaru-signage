@@ -733,5 +733,39 @@ keepScreenAwake();
 
 setInterval(keepScreenAwake, 15000);
 </script>
+<video id="keepAwakeVideo"
+  autoplay
+  muted
+  loop
+  playsinline
+  style="position:fixed;
+  bottom:0;
+  right:0;
+  width:2px;
+  height:2px;
+  opacity:0.01;
+  pointer-events:none;">
+  <source
+    src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+    type="video/mp4">
+</video>
+
+<script>
+const keepAwakeVideo =
+  document.getElementById("keepAwakeVideo");
+
+function playKeepAwakeVideo() {
+  keepAwakeVideo.muted = true;
+  keepAwakeVideo.play().catch(() => {});
+}
+
+document.addEventListener(
+  "click", playKeepAwakeVideo
+);
+
+playKeepAwakeVideo();
+
+setInterval(playKeepAwakeVideo, 10000);
+</script>
 </body>
 </html>
