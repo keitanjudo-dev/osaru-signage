@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おさるランド＆アニタウン</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #123d2c;
+  color: #222;
+  font-family: sans-serif;
+  overflow: hidden;
+}
+
+.screen {
+  width: 100vw;
+  height: 100vh;
+  padding: 2vw;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5vw;
+}
+
+h1 {
+  color: #fff9e6;
+  font-size: 3.2vw;
+  margin: 0;
+}
+
+#clock {
+  background: #fff9e6;
+  border: 4px solid #e4b437;
+  border-radius: 15px;
+  padding: 0.5vw 2vw;
+  font-size: 3.5vw;
+  font-weight: bold;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  gap: 1.5vw;
+  min-height: 0;
+}
+
+.panel {
+  flex: 1;
+  background: #fff9e6;
+  border: 4px solid #e4b437;
+  border-radius: 20px;
+  padding: 1vw;
+  overflow: hidden;
+}
+
+h2 {
+  text-align: center;
+  font-size: 2.5vw;
+  background: #e4b437;
+  border-radius: 12px;
+  padding: 0.5vw;
+  margin: 0 0 1vw;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 1.65vw;
+}
+
+th, td {
+  border: 1px solid #aaa;
+  padding: 0.8vw 0.3vw;
+}
+
+th {
+  background: #245b40;
+  color: white;
+}
+
+.passport {
+  background: #398b45;
+}
+
+.show {
+  background: #ed932e;
+}
+
+.circle {
+  color: #d92e42;
+  font-size: 3.5vw;
+  font-weight: bold;
+}
+
+.finished {
+  background: #ddd;
+  color: #888;
+}
+
+.next {
+  background: #ffe078;
+  font-weight: bold;
+}
+
+footer {
+  background: #fff9e6;
+  border: 3px solid #e4b437;
+  border-radius: 15px;
+  padding: 1vw;
+  margin-top: 1.5vw;
+  font-size: 1.8vw;
+}
+
+.label {
+  background: #e4b437;
+  padding: 0.4vw 1vw;
+  border-radius: 8px;
+  font-weight: bold;
+  margin-right: 1vw;
+}
+</style>
+</head>
+
+<body>
+
+<div class="screen">
+
+<header>
+  <h1>おさるランド＆アニタウン</h1>
+  <div id="clock">00:00</div>
+</header>
+
+<main>
+
+<section class="panel">
+<h2>チケットのご案内</h2>
+
+<table>
+<tr>
+  <th>体験内容</th>
+  <th class="passport">パスポート</th>
+  <th class="show">ショープラン</th>
+</tr>
+<tr>
+  <td>メインステージ</td>
+  <td class="circle">○</td>
+  <td class="circle">○</td>
+</tr>
+<tr>
+  <td>サブステージ</td>
+  <td class="circle">○</td>
+  <td class="circle">○</td>
+</tr>
+<tr>
+  <td>アニタウン</td>
+  <td class="circle">○</td>
+  <td>別途料金</td>
+</tr>
+</table>
+
+<p style="font-size:1.4vw;text-align:center">
+どちらのプランにも入場料が含まれています。
+</p>
+
+</section>
+
+<section class="panel">
+
+<h2>本日の公演時間</h2>
+
+<table>
+<thead>
+<tr>
+  <th>時間</th>
+  <th>イベント</th>
+</tr>
+</thead>
+<tbody id="schedule"></tbody>
+</table>
+
+</section>
+
+</main>
+
+<footer>
+<span class="label">お知らせ</span>
+メインステージは撮影禁止です。
+スタッフの指示に従ってお楽しみください。
+</footer>
+
+</div>
+
+<script>
+
+const weekday = [
+  ["10:20", "10:50", "サブステージ"],
+  ["11:00", "11:45", "メインステージ"],
+  ["12:00", "12:10", "モルモットレース"],
+  ["12:20", "12:50", "サブステージ"],
+  ["13:00", "13:45", "メインステージ"],
+  ["14:00", "14:10", "モルモットレース"],
+  ["14:20", "14:50", "サブステージ"],
+  ["15:00", "15:45", "メインステージ"]
+];
+
+const weekend = [
+  ["09:20", "09:50", "サブステージ"],
+  ["10:00", "10:45", "メインステージ"],
+  ...weekday
+];
+
+function toMinutes(time) {
+  const parts = time.split(":");
+  return Number(parts[0]) * 60 + Number(parts[1]);
+}
+
+function update() {
+
+  const now = new Date();
+
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+
+  document.getElementById("clock").textContent =
+    hours + ":" + minutes;
+
+  const day = now.getDay();
+
+  const events =
+    day === 0 || day === 6 ? weekend : weekday;
+
+  const current =
+    now.getHours() * 60 + now.getMinutes();
+
+  let nextFound = false;
+  let html = "";
+
+  events.forEach(function(event) {
+
+    let style = "";
+
+    if (current >= toMinutes(event[1])) {
+      style = "finished";
+    } else if (!nextFound && current < toMinutes(event[0])) {
+      style = "next";
+      nextFound = true;
+    }
+
+    html +=
+      '<tr class="' + style + '">' +
+      '<td>' + event[0] + ' ～ ' + event[1] + '</td>' +
+      '<td>' + event[2] + '</td>' +
+      '</tr>';
+
+  });
+
+  document.getElementById("schedule").innerHTML = html;
+}
+
+update();
+setInterval(update, 1000);
+
+</script>
+
+</body>
+</html>
