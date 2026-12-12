@@ -1098,26 +1098,19 @@ setInterval(function () {
 }, 10000);
 
 </script>
-<video
-  id="testVideo"
-  autoplay
-  muted
-  loop
-  controls
-  playsinline
-  preload="auto"
+<iframe
+  id="youtubeKeepAwake"
+  src="https://www.youtube.com/embed/M7lc1UVf-VE?autoplay=1&mute=1&loop=1&playlist=M7lc1UVf-VE&playsinline=1&controls=0"
+  allow="autoplay; encrypted-media"
   style="
     position: fixed;
     bottom: 20px;
     right: 20px;
     width: 320px;
     height: 180px;
-    background: black;
+    border: 0;
     z-index: 99999;
   ">
-  <source
-    src="./keepawake.mp4"
-    type="video/mp4">
-</video>
+</iframe>
 </body>
 </html>
