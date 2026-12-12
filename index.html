@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>おさるランド＆アニタウン</title>
 
 <style>
@@ -144,6 +143,12 @@ th {
   font-weight: bold;
 }
 
+.cancelled {
+  background: #f5caca;
+  color: #a00000;
+  font-weight: bold;
+}
+
 footer {
   background: #fff9e6;
   border: 4px solid #e4b437;
@@ -151,6 +156,8 @@ footer {
   padding: 18px;
   margin-top: 20px;
   font-size: 30px;
+  display: flex;
+  align-items: center;
 }
 
 .label {
@@ -159,6 +166,12 @@ footer {
   border-radius: 10px;
   font-weight: bold;
   margin-right: 15px;
+  flex-shrink: 0;
+}
+
+#notice {
+  flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .note {
@@ -233,23 +246,53 @@ footer {
 
 <footer>
 <span class="label">お知らせ</span>
+<span id="notice">
 メインステージは撮影禁止です。スタッフの指示に従ってください。
+</span>
 </footer>
 
 </div>
 
 <script>
 
-const CSV_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vTVoNesrNMd_pY-5P9maQlnSbsEPedwKuLQlVOhjaST2JKicRm1eLcRLURIgyfDHL5EgY7sN-Mq2enz/pub?gid=0&single=true&output=csv";
+const BASE_URL =
+"https://docs.google.com/spreadsheets/d/e/2PACX-1vTVoNesrNMd_pY-5P9maQlnSbsEPedwKuLQlVOhjaST2JKicRm1eLcRLURIgyfDHL5EgY7sN-Mq2enz/pub";
 
-let scheduleData = [];
-let holidays = {};
+const CSV_URL =
+BASE_URL + "?gid=0&single=true&output=csv";
+
+const NOTICE_URL =
+BASE_URL + "?gid=1147363455&single=true&output=csv";
+
+function readCache(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function saveCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+let scheduleData = readCache("scheduleData", []);
+let holidays = readCache("holidays", {});
+let noticeData = readCache("noticeData", null);
+let noticeIndex = 0;
 
 function resizeScreen() {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const scale = Math.min(width / 1920, height / 1080);
+
+  const scale = Math.min(
+    width / 1920,
+    height / 1080
+  );
 
   const screen = document.getElementById("screen");
 
@@ -262,6 +305,7 @@ window.addEventListener("resize", resizeScreen);
 resizeScreen();
 
 function parseCSV(text) {
+
   const rows = [];
   let row = [];
   let cell = "";
@@ -270,25 +314,34 @@ function parseCSV(text) {
   text = text.replace(/^\uFEFF/, "");
 
   for (let i = 0; i < text.length; i++) {
+
     const c = text[i];
 
     if (c === '"') {
+
       if (quoted && text[i + 1] === '"') {
         cell += '"';
         i++;
       } else {
         quoted = !quoted;
       }
+
     } else if (c === "," && !quoted) {
+
       row.push(cell.trim());
       cell = "";
+
     } else if (c === "\n" && !quoted) {
+
       row.push(cell.trim());
       rows.push(row);
       row = [];
       cell = "";
+
     } else if (c !== "\r") {
+
       cell += c;
+
     }
   }
 
@@ -313,12 +366,15 @@ function formatTime(time) {
 }
 
 function dateKey(date) {
+
   return date.getFullYear() + "-" +
     String(date.getMonth() + 1).padStart(2, "0") + "-" +
     String(date.getDate()).padStart(2, "0");
+
 }
 
 function normalizeDate(value) {
+
   const parts = value.replace(/\//g, "-").split("-");
 
   if (parts.length !== 3) return "";
@@ -326,58 +382,64 @@ function normalizeDate(value) {
   return parts[0] + "-" +
     parts[1].padStart(2, "0") + "-" +
     parts[2].padStart(2, "0");
+
 }
 
-try {
-  scheduleData = JSON.parse(
-    localStorage.getItem("scheduleData") || "[]"
+async function fetchCSV(url) {
+
+  const response = await fetch(
+    url + "&t=" + Date.now(),
+    { cache: "no-store" }
   );
 
-  holidays = JSON.parse(
-    localStorage.getItem("holidays") || "{}"
-  );
-} catch (error) {
-  console.error(error);
+  if (!response.ok) {
+    throw new Error("CSV取得失敗");
+  }
+
+  return parseCSV(await response.text());
 }
 
 async function loadHolidays() {
+
   try {
+
     const response = await fetch(
       "https://holidays-jp.github.io/api/v1/date.json"
     );
 
-    if (!response.ok) throw new Error("祝日取得失敗");
+    if (!response.ok) {
+      throw new Error("祝日取得失敗");
+    }
 
     holidays = await response.json();
 
-    localStorage.setItem(
-      "holidays", JSON.stringify(holidays)
-    );
+    saveCache("holidays", holidays);
 
-    update();
+    updateSchedule();
 
   } catch (error) {
+
     console.error(error);
+
   }
 }
 
+let scheduleLoading = false;
+
 async function loadSchedule() {
+
+  if (scheduleLoading) return;
+  scheduleLoading = true;
+
   try {
-    const response = await fetch(
-      CSV_URL + "&t=" + Date.now(),
-      { cache: "no-store" }
-    );
 
-    if (!response.ok) throw new Error("取得失敗");
-
-    const text = await response.text();
-    const rows = parseCSV(text);
+    const rows = await fetchCSV(CSV_URL);
 
     if (rows[0][0] !== "営業区分") {
-      throw new Error("CSV形式が違います");
+      throw new Error("CSV形式エラー");
     }
 
-    const newData = rows.slice(1)
+    scheduleData = rows.slice(1)
       .filter(row =>
         row[3] &&
         validTime(row[1] || "") &&
@@ -393,26 +455,30 @@ async function loadSchedule() {
         date: normalizeDate(row[5] || "")
       }));
 
-    scheduleData = newData;
+    saveCache("scheduleData", scheduleData);
 
-    localStorage.setItem(
-      "scheduleData",
-      JSON.stringify(scheduleData)
-    );
-
-    update();
+    updateSchedule();
 
   } catch (error) {
+
     console.error("スケジュール取得失敗", error);
+
+  } finally {
+
+    scheduleLoading = false;
+
   }
 }
 
-function update() {
+function updateSchedule() {
 
   const now = new Date();
 
-  const hours = String(now.getHours()).padStart(2, "0");
-  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const hours =
+    String(now.getHours()).padStart(2, "0");
+
+  const minutes =
+    String(now.getMinutes()).padStart(2, "0");
 
   document.getElementById("clock").textContent =
     hours + ":" + minutes;
@@ -448,11 +514,13 @@ function update() {
   let nextFound = false;
 
   const tbody = document.getElementById("schedule");
+
   tbody.textContent = "";
 
   events.forEach(event => {
 
     const row = document.createElement("tr");
+
     const timeCell = document.createElement("td");
     const nameCell = document.createElement("td");
 
@@ -463,8 +531,7 @@ function update() {
 
     if (event.status === "中止") {
 
-      row.style.background = "#f5caca";
-      row.style.color = "#a00000";
+      row.className = "cancelled";
       nameCell.textContent += "【中止】";
 
     } else if (current >= toMinutes(event.end)) {
@@ -491,25 +558,134 @@ function update() {
 
     row.appendChild(timeCell);
     row.appendChild(nameCell);
+
     tbody.appendChild(row);
 
   });
 
   if (events.length === 0) {
+
     const row = tbody.insertRow();
     const cell = row.insertCell();
+
     cell.colSpan = 2;
     cell.textContent = "公演情報をご確認ください";
+
   }
 }
 
-update();
+let noticeLoading = false;
+
+async function loadNotices() {
+
+  if (noticeLoading) return;
+  noticeLoading = true;
+
+  try {
+
+    const rows = await fetchCSV(NOTICE_URL);
+
+    if (rows[0][0] !== "お知らせ内容") {
+      throw new Error("CSV形式エラー");
+    }
+
+    const newData = rows.slice(1)
+      .filter(row => row[0])
+      .map(row => ({
+        message: row[0],
+        status: row[1],
+        start: normalizeDate(row[2] || ""),
+        end: normalizeDate(row[3] || "")
+      }));
+
+    if (
+      JSON.stringify(newData) !==
+      JSON.stringify(noticeData)
+    ) {
+      noticeIndex = 0;
+    }
+
+    noticeData = newData;
+
+    saveCache("noticeData", noticeData);
+
+    showNotice();
+
+  } catch (error) {
+
+    console.error("お知らせ取得失敗", error);
+
+  } finally {
+
+    noticeLoading = false;
+
+  }
+}
+
+function showNotice() {
+
+  if (noticeData === null) return;
+
+  const today = dateKey(new Date());
+
+  const active = noticeData.filter(item => {
+
+    if (item.status !== "表示") return false;
+
+    if (item.start && today < item.start) return false;
+
+    if (item.end && today > item.end) return false;
+
+    return true;
+
+  });
+
+  const element = document.getElementById("notice");
+
+  if (active.length === 0) {
+
+    element.textContent =
+      "本日もご来園ありがとうございます。";
+
+    return;
+
+  }
+
+  noticeIndex = noticeIndex % active.length;
+
+  element.textContent =
+    active[noticeIndex].message;
+
+}
+
+document.addEventListener("click", function () {
+
+  if (
+    !document.fullscreenElement &&
+    document.documentElement.requestFullscreen
+  ) {
+    document.documentElement.requestFullscreen()
+      .catch(console.error);
+  }
+
+});
+
+updateSchedule();
+showNotice();
+
 loadSchedule();
+loadNotices();
 loadHolidays();
 
-setInterval(update, 1000);
+setInterval(updateSchedule, 1000);
 setInterval(loadSchedule, 30000);
+setInterval(loadNotices, 30000);
 setInterval(loadHolidays, 3600000);
+
+setInterval(function () {
+  noticeIndex++;
+  showNotice();
+}, 10000);
 
 </script>
 
