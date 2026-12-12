@@ -688,6 +688,50 @@ setInterval(function () {
 }, 10000);
 
 </script>
+<script>
+let wakeLock = null;
+let wakeLockPending = false;
 
+async function keepScreenAwake() {
+
+  if (!("wakeLock" in navigator)) {
+    console.warn("スリープ防止機能に非対応");
+    return;
+  }
+
+  if (document.visibilityState !== "visible") return;
+  if (wakeLock && !wakeLock.released) return;
+  if (wakeLockPending) return;
+
+  wakeLockPending = true;
+
+  try {
+
+    wakeLock = await navigator.wakeLock.request("screen");
+
+    console.log("スリープ防止：有効");
+
+    wakeLock.addEventListener("release", function () {
+      wakeLock = null;
+    });
+
+  } catch (error) {
+
+    console.error("スリープ防止エラー", error);
+
+  } finally {
+
+    wakeLockPending = false;
+
+  }
+}
+
+document.addEventListener("visibilitychange", keepScreenAwake);
+document.addEventListener("click", keepScreenAwake);
+
+keepScreenAwake();
+
+setInterval(keepScreenAwake, 15000);
+</script>
 </body>
 </html>
