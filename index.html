@@ -10,12 +10,18 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   margin: 0;
+  padding: 0;
+  overflow: hidden;
   background: #123d2c;
+}
+
+body {
   color: #222;
   font-family: sans-serif;
-  overflow: hidden;
 }
 
 .screen {
@@ -35,6 +41,7 @@ header {
   align-items: center;
   margin-bottom: 20px;
   height: 100px;
+  flex-shrink: 0;
 }
 
 h1 {
@@ -55,11 +62,12 @@ h1 {
 main {
   display: flex;
   flex: 1;
-
   min-height: 0;
 }
 
-.panel + .panel { margin-left: 24px; }
+.panel + .panel {
+  margin-left: 24px;
+}
 
 .panel {
   flex: 1;
@@ -70,6 +78,7 @@ main {
   padding: 20px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 h2 {
@@ -79,6 +88,7 @@ h2 {
   border-radius: 15px;
   padding: 10px;
   margin: 0 0 18px;
+  flex-shrink: 0;
 }
 
 table {
@@ -161,6 +171,7 @@ footer {
   font-size: 30px;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .label {
@@ -174,7 +185,7 @@ footer {
 
 #notice {
   flex: 1;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .note {
@@ -182,6 +193,30 @@ footer {
   text-align: center;
   line-height: 1.5;
 }
+
+/* スリープ防止用動画 */
+
+#keepAwakeVideo {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  opacity: 0.02;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+#keepAwakeCanvas {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+
 </style>
 </head>
 
@@ -256,6 +291,23 @@ footer {
 
 </div>
 
+<!-- スリープ防止用 -->
+
+<canvas
+  id="keepAwakeCanvas"
+  width="32"
+  height="32">
+</canvas>
+
+<video
+  id="keepAwakeVideo"
+  autoplay
+  muted
+  loop
+  playsinline
+  webkit-playsinline>
+</video>
+
 <script>
 
 var BASE_URL =
@@ -267,7 +319,11 @@ BASE_URL + "?gid=0&single=true&output=csv";
 var NOTICE_URL =
 BASE_URL + "?gid=1147363455&single=true&output=csv";
 
-function pad2(n) { return ("0" + n).slice(-2); }
+
+function pad2(n) {
+  return ("0" + n).slice(-2);
+}
+
 
 function readCache(key, fallback) {
   try {
@@ -278,6 +334,7 @@ function readCache(key, fallback) {
   }
 }
 
+
 function saveCache(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -286,12 +343,17 @@ function saveCache(key, value) {
   }
 }
 
+
 var scheduleData = readCache("scheduleData", []);
 var holidays = readCache("holidays", {});
 var noticeData = readCache("noticeData", null);
 var noticeIndex = 0;
 
+
+/* 画面サイズ調整 */
+
 function resizeScreen() {
+
   var width = window.innerWidth;
   var height = window.innerHeight;
 
@@ -302,15 +364,28 @@ function resizeScreen() {
 
   var screen = document.getElementById("screen");
 
-  screen.style.webkitTransform = "scale(" + scale + ")";
-  screen.style.transform = "scale(" + scale + ")";
-  screen.style.left = (width - 1920 * scale) / 2 + "px";
-  screen.style.top = (height - 1080 * scale) / 2 + "px";
+  screen.style.webkitTransform =
+    "scale(" + scale + ")";
+
+  screen.style.transform =
+    "scale(" + scale + ")";
+
+  screen.style.left =
+    (width - 1920 * scale) / 2 + "px";
+
+  screen.style.top =
+    (height - 1080 * scale) / 2 + "px";
+
 }
 
 window.addEventListener("resize", resizeScreen);
+
 resizeScreen();
+
 setInterval(resizeScreen, 2000);
+
+
+/* CSV読み込み */
 
 function parseCSV(text) {
 
@@ -351,27 +426,42 @@ function parseCSV(text) {
       cell += c;
 
     }
+
   }
 
   row.push(cell.trim());
   rows.push(row);
 
   return rows;
+
 }
+
 
 function toMinutes(time) {
+
   var parts = time.split(":");
-  return Number(parts[0]) * 60 + Number(parts[1]);
+
+  return Number(parts[0]) * 60 +
+         Number(parts[1]);
+
 }
+
 
 function validTime(time) {
+
   return /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(time);
+
 }
 
+
 function formatTime(time) {
+
   var parts = time.split(":");
+
   return pad2(parts[0]) + ":" + parts[1];
+
 }
+
 
 function dateKey(date) {
 
@@ -380,6 +470,7 @@ function dateKey(date) {
     pad2(date.getDate());
 
 }
+
 
 function normalizeDate(value) {
 
@@ -393,67 +484,197 @@ function normalizeDate(value) {
 
 }
 
+
 function requestText(url, callback) {
+
   var xhr = new XMLHttpRequest();
   var done = false;
-  function finish(error, value) { if (!done) { done = true; callback(error, value); } }
+
+  function finish(error, value) {
+
+    if (!done) {
+
+      done = true;
+      callback(error, value);
+
+    }
+
+  }
+
   try {
+
     xhr.open("GET", url, true);
+
     xhr.timeout = 20000;
+
     xhr.onload = function () {
-      if (xhr.status >= 200 && xhr.status < 300) finish(null, xhr.responseText);
-      else finish(new Error("HTTP " + xhr.status));
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+
+        finish(null, xhr.responseText);
+
+      } else {
+
+        finish(new Error("HTTP " + xhr.status));
+
+      }
+
     };
-    xhr.onerror = xhr.ontimeout = xhr.onabort = function () { finish(new Error("通信失敗")); };
+
+    xhr.onerror =
+    xhr.ontimeout =
+    xhr.onabort = function () {
+
+      finish(new Error("通信失敗"));
+
+    };
+
     xhr.send();
-  } catch (error) { finish(error); }
+
+  } catch (error) {
+
+    finish(error);
+
+  }
+
 }
+
+
 function fetchCSV(url, callback) {
-  requestText(url + "&t=" + Date.now(), function (error, text) {
-    if (error) { callback(error); return; }
-    var rows;
-    try { rows = parseCSV(text); } catch (e) { callback(e); return; }
-    callback(null, rows);
-  });
+
+  requestText(
+    url + "&t=" + Date.now(),
+    function (error, text) {
+
+      if (error) {
+        callback(error);
+        return;
+      }
+
+      var rows;
+
+      try {
+
+        rows = parseCSV(text);
+
+      } catch (e) {
+
+        callback(e);
+        return;
+
+      }
+
+      callback(null, rows);
+
+    }
+  );
+
 }
+
+
+/* 祝日取得 */
+
 function loadHolidays() {
-  requestText("https://holidays-jp.github.io/api/v1/date.json", function (error, text) {
-    try {
-      if (error) throw error;
-      holidays = JSON.parse(text);
-      saveCache("holidays", holidays);
-      updateSchedule();
-    } catch (e) { console.error(e); }
-  });
+
+  requestText(
+    "https://holidays-jp.github.io/api/v1/date.json",
+    function (error, text) {
+
+      try {
+
+        if (error) throw error;
+
+        holidays = JSON.parse(text);
+
+        saveCache("holidays", holidays);
+
+        updateSchedule();
+
+      } catch (e) {
+
+        console.error(e);
+
+      }
+
+    }
+  );
+
 }
+
+
+/* 公演スケジュール取得 */
+
 var scheduleLoading = false;
+
 function loadSchedule() {
+
   if (scheduleLoading) return;
+
   scheduleLoading = true;
+
   fetchCSV(CSV_URL, function (error, rows) {
+
     try {
+
       if (error) throw error;
-      if (!rows[0] || rows[0][0] !== "営業区分") throw new Error("CSV形式エラー");
-      scheduleData = rows.slice(1).filter(function (row) {
-        return row[3] && validTime(row[1] || "") && validTime(row[2] || "") && toMinutes(row[2]) > toMinutes(row[1]);
-      }).map(function (row) {
-        return {type: row[0], start: formatTime(row[1]), end: formatTime(row[2]), name: row[3], status: row[4] || "通常", date: normalizeDate(row[5] || "")};
+
+      if (!rows[0] || rows[0][0] !== "営業区分") {
+
+        throw new Error("CSV形式エラー");
+
+      }
+
+      scheduleData = rows.slice(1)
+      .filter(function (row) {
+
+        return row[3] &&
+          validTime(row[1] || "") &&
+          validTime(row[2] || "") &&
+          toMinutes(row[2]) > toMinutes(row[1]);
+
+      })
+      .map(function (row) {
+
+        return {
+
+          type: row[0],
+          start: formatTime(row[1]),
+          end: formatTime(row[2]),
+          name: row[3],
+          status: row[4] || "通常",
+          date: normalizeDate(row[5] || "")
+
+        };
+
       });
+
       saveCache("scheduleData", scheduleData);
+
       updateSchedule();
-    } catch (e) { console.error(e); } finally { scheduleLoading = false; }
+
+    } catch (e) {
+
+      console.error(e);
+
+    } finally {
+
+      scheduleLoading = false;
+
+    }
+
   });
+
 }
+
+
+/* 時計・公演表示 */
 
 function updateSchedule() {
 
   var now = new Date();
 
-  var hours =
-    pad2(now.getHours());
-
-  var minutes =
-    pad2(now.getMinutes());
+  var hours = pad2(now.getHours());
+  var minutes = pad2(now.getMinutes());
 
   document.getElementById("clock").textContent =
     hours + ":" + minutes;
@@ -476,13 +697,20 @@ function updateSchedule() {
     if (event.status === "非表示") return false;
 
     if (event.date) {
+
       return event.date === today;
+
     }
 
     return event.type === type ||
            event.type === "毎日";
 
-  }).sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); });
+  }).sort(function (a, b) {
+
+    return toMinutes(a.start) -
+           toMinutes(b.start);
+
+  });
 
   var nextFound = false;
 
@@ -505,6 +733,7 @@ function updateSchedule() {
     if (event.status === "中止") {
 
       row.className = "cancelled";
+
       nameCell.textContent += "【中止】";
 
     } else if (current >= toMinutes(event.end)) {
@@ -518,6 +747,7 @@ function updateSchedule() {
     } else if (!nextFound) {
 
       row.className = "next";
+
       nextFound = true;
 
     }
@@ -542,30 +772,85 @@ function updateSchedule() {
     var cell = row.insertCell();
 
     cell.colSpan = 2;
-    cell.textContent = "公演情報をご確認ください";
+
+    cell.textContent =
+      "公演情報をご確認ください";
 
   }
+
 }
+
+
+/* お知らせ取得 */
 
 var noticeLoading = false;
 
 function loadNotices() {
+
   if (noticeLoading) return;
+
   noticeLoading = true;
+
   fetchCSV(NOTICE_URL, function (error, rows) {
+
     try {
+
       if (error) throw error;
-      if (!rows[0] || rows[0][0] !== "お知らせ内容") throw new Error("CSV形式エラー");
-      var newData = rows.slice(1).filter(function (row) { return row[0]; }).map(function (row) {
-        return {message: row[0], status: row[1], start: normalizeDate(row[2] || ""), end: normalizeDate(row[3] || "")};
+
+      if (!rows[0] || rows[0][0] !== "お知らせ内容") {
+
+        throw new Error("CSV形式エラー");
+
+      }
+
+      var newData = rows.slice(1)
+      .filter(function (row) {
+
+        return row[0];
+
+      })
+      .map(function (row) {
+
+        return {
+
+          message: row[0],
+          status: row[1],
+          start: normalizeDate(row[2] || ""),
+          end: normalizeDate(row[3] || "")
+
+        };
+
       });
-      if (JSON.stringify(newData) !== JSON.stringify(noticeData)) noticeIndex = 0;
+
+      if (
+        JSON.stringify(newData) !==
+        JSON.stringify(noticeData)
+      ) {
+
+        noticeIndex = 0;
+
+      }
+
       noticeData = newData;
+
       saveCache("noticeData", noticeData);
+
       showNotice();
-    } catch (e) { console.error(e); } finally { noticeLoading = false; }
+
+    } catch (e) {
+
+      console.error(e);
+
+    } finally {
+
+      noticeLoading = false;
+
+    }
+
   });
+
 }
+
 
 function showNotice() {
 
@@ -603,35 +888,216 @@ function showNotice() {
 
 }
 
+
+/* スリープ防止 */
+
+var wakeLock = null;
+var wakeLockPending = false;
+
+function requestWakeLock() {
+
+  if (
+    !navigator.wakeLock ||
+    document.hidden ||
+    wakeLockPending ||
+    (wakeLock && !wakeLock.released)
+  ) return;
+
+  wakeLockPending = true;
+
+  navigator.wakeLock.request("screen")
+  .then(function (lock) {
+
+    wakeLock = lock;
+    wakeLockPending = false;
+
+  })
+  .catch(function (error) {
+
+    wakeLockPending = false;
+    console.log("Wake Lock:", error);
+
+  });
+
+}
+
+
+/* 無音映像の連続生成 */
+
+var keepAwakeCanvas =
+  document.getElementById("keepAwakeCanvas");
+
+var keepAwakeVideo =
+  document.getElementById("keepAwakeVideo");
+
+var keepAwakeContext =
+  keepAwakeCanvas.getContext("2d");
+
+var videoInitialized = false;
+var frameCount = 0;
+
+
+function drawKeepAwakeFrame() {
+
+  if (!keepAwakeContext) return;
+
+  frameCount++;
+
+  keepAwakeContext.fillStyle =
+    frameCount % 2 === 0
+    ? "#123d2c"
+    : "#133e2d";
+
+  keepAwakeContext.fillRect(0, 0, 32, 32);
+
+}
+
+
+function startKeepAwakeVideo() {
+
+  try {
+
+    keepAwakeVideo.muted = true;
+    keepAwakeVideo.defaultMuted = true;
+    keepAwakeVideo.volume = 0;
+
+    if (!videoInitialized) {
+
+      if (keepAwakeCanvas.captureStream) {
+
+        drawKeepAwakeFrame();
+
+        keepAwakeVideo.srcObject =
+          keepAwakeCanvas.captureStream(10);
+
+        videoInitialized = true;
+
+      } else {
+
+        return;
+
+      }
+
+    }
+
+    var result = keepAwakeVideo.play();
+
+    if (result && result.catch) {
+
+      result.catch(function (error) {
+
+        console.log("Video:", error);
+
+      });
+
+    }
+
+  } catch (error) {
+
+    console.log("Keep Awake:", error);
+
+  }
+
+}
+
+
+function keepScreenAwake() {
+
+  requestWakeLock();
+
+  if (keepAwakeVideo.paused || !videoInitialized) {
+
+    startKeepAwakeVideo();
+
+  }
+
+}
+
+
+setInterval(drawKeepAwakeFrame, 100);
+
+setInterval(keepScreenAwake, 3000);
+
+
+document.addEventListener(
+  "visibilitychange",
+  function () {
+
+    if (!document.hidden) {
+
+      keepScreenAwake();
+      resizeScreen();
+      updateSchedule();
+
+    }
+
+  }
+);
+
+
 document.addEventListener("click", function () {
+
+  keepScreenAwake();
 
   if (
     !document.fullscreenElement &&
     document.documentElement.requestFullscreen
   ) {
-    var result = document.documentElement.requestFullscreen();
-    if (result && result.catch) result.catch(function (e) { console.error(e); });
+
+    var result =
+      document.documentElement.requestFullscreen();
+
+    if (result && result.catch) {
+
+      result.catch(function (e) {
+
+        console.error(e);
+
+      });
+
+    }
+
   }
 
 });
 
+
+/* 起動処理 */
+
 updateSchedule();
+
 showNotice();
 
 loadSchedule();
+
 loadNotices();
+
 loadHolidays();
 
+startKeepAwakeVideo();
+
+requestWakeLock();
+
+
+/* 自動更新 */
+
 setInterval(updateSchedule, 1000);
+
 setInterval(loadSchedule, 30000);
+
 setInterval(loadNotices, 30000);
+
 setInterval(loadHolidays, 3600000);
 
 setInterval(function () {
+
   noticeIndex++;
+
   showNotice();
+
 }, 10000);
 
 </script>
+
 </body>
 </html>
