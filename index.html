@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
 <title>おさるランド＆アニタウン</title>
 
 <style>
@@ -19,70 +20,75 @@ body {
 }
 
 .screen {
-  width: 100vw;
-  height: 100vh;
-  padding: 2vw;
+  position: absolute;
+  width: 1920px;
+  height: 1080px;
+  padding: 30px;
   display: flex;
   flex-direction: column;
+  transform-origin: top left;
 }
 
 header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5vw;
+  margin-bottom: 20px;
+  height: 100px;
 }
 
 h1 {
   color: #fff9e6;
-  font-size: 3.2vw;
+  font-size: 58px;
   margin: 0;
 }
 
 #clock {
   background: #fff9e6;
-  border: 4px solid #e4b437;
-  border-radius: 15px;
-  padding: 0.5vw 2vw;
-  font-size: 3.5vw;
+  border: 5px solid #e4b437;
+  border-radius: 20px;
+  padding: 8px 35px;
+  font-size: 64px;
   font-weight: bold;
 }
 
 main {
   display: flex;
   flex: 1;
-  gap: 1.5vw;
+  gap: 24px;
   min-height: 0;
 }
 
 .panel {
   flex: 1;
+  min-width: 0;
   background: #fff9e6;
-  border: 4px solid #e4b437;
-  border-radius: 20px;
-  padding: 1vw;
-  overflow: hidden;
+  border: 5px solid #e4b437;
+  border-radius: 24px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
 }
 
 h2 {
   text-align: center;
-  font-size: 2.5vw;
+  font-size: 42px;
   background: #e4b437;
-  border-radius: 12px;
-  padding: 0.5vw;
-  margin: 0 0 1vw;
+  border-radius: 15px;
+  padding: 10px;
+  margin: 0 0 18px;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
   text-align: center;
-  font-size: 1.65vw;
+  font-size: 30px;
 }
 
 th, td {
   border: 1px solid #aaa;
-  padding: 0.8vw 0.3vw;
+  padding: 8px;
 }
 
 th {
@@ -98,10 +104,28 @@ th {
   background: #ed932e;
 }
 
+.ticket td {
+  height: 155px;
+}
+
 .circle {
   color: #d92e42;
-  font-size: 3.5vw;
+  font-size: 85px;
   font-weight: bold;
+}
+
+.schedule {
+  flex: 1;
+  table-layout: fixed;
+}
+
+.schedule th {
+  height: 52px;
+}
+
+.schedule td {
+  padding: 4px;
+  font-size: 30px;
 }
 
 .finished {
@@ -114,28 +138,40 @@ th {
   font-weight: bold;
 }
 
+.running {
+  background: #bce8b5;
+  color: #175522;
+  font-weight: bold;
+}
+
 footer {
   background: #fff9e6;
-  border: 3px solid #e4b437;
-  border-radius: 15px;
-  padding: 1vw;
-  margin-top: 1.5vw;
-  font-size: 1.8vw;
+  border: 4px solid #e4b437;
+  border-radius: 18px;
+  padding: 18px;
+  margin-top: 20px;
+  font-size: 30px;
 }
 
 .label {
   background: #e4b437;
-  padding: 0.4vw 1vw;
-  border-radius: 8px;
+  padding: 8px 20px;
+  border-radius: 10px;
   font-weight: bold;
-  margin-right: 1vw;
+  margin-right: 15px;
+}
+
+.note {
+  font-size: 27px;
+  text-align: center;
+  line-height: 1.5;
 }
 </style>
 </head>
 
 <body>
 
-<div class="screen">
+<div class="screen" id="screen">
 
 <header>
   <h1>おさるランド＆アニタウン</h1>
@@ -145,9 +181,10 @@ footer {
 <main>
 
 <section class="panel">
+
 <h2>チケットのご案内</h2>
 
-<table>
+<table class="ticket">
 <tr>
   <th>体験内容</th>
   <th class="passport">パスポート</th>
@@ -170,7 +207,7 @@ footer {
 </tr>
 </table>
 
-<p style="font-size:1.4vw;text-align:center">
+<p class="note">
 どちらのプランにも入場料が含まれています。
 </p>
 
@@ -180,7 +217,7 @@ footer {
 
 <h2>本日の公演時間</h2>
 
-<table>
+<table class="schedule">
 <thead>
 <tr>
   <th>時間</th>
@@ -196,17 +233,33 @@ footer {
 
 <footer>
 <span class="label">お知らせ</span>
-メインステージは撮影禁止です。
-スタッフの指示に従ってお楽しみください。
+メインステージは撮影禁止です。スタッフの指示に従ってください。
 </footer>
 
 </div>
 
 <script>
 
-const weekday = [
-  ["10:20", "10:50", "サブステージ"],
-  ["11:00", "11:45", "メインステージ"],
+function resizeScreen() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+
+  const scale = Math.min(
+    width / 1920,
+    height / 1080
+  );
+
+  const screen = document.getElementById("screen");
+
+  screen.style.transform = "scale(" + scale + ")";
+  screen.style.left = (width - 1920 * scale) / 2 + "px";
+  screen.style.top = (height - 1080 * scale) / 2 + "px";
+}
+
+window.addEventListener("resize", resizeScreen);
+resizeScreen();
+
+const afternoon = [
   ["12:00", "12:10", "モルモットレース"],
   ["12:20", "12:50", "サブステージ"],
   ["13:00", "13:45", "メインステージ"],
@@ -215,10 +268,16 @@ const weekday = [
   ["15:00", "15:45", "メインステージ"]
 ];
 
+const weekday = [
+  ["10:20", "10:50", "サブステージ"],
+  ["11:00", "11:45", "メインステージ"],
+  ...afternoon
+];
+
 const weekend = [
   ["09:20", "09:50", "サブステージ"],
   ["10:00", "10:45", "メインステージ"],
-  ...weekday
+  ...afternoon
 ];
 
 function toMinutes(time) {
@@ -253,7 +312,9 @@ function update() {
 
     if (current >= toMinutes(event[1])) {
       style = "finished";
-    } else if (!nextFound && current < toMinutes(event[0])) {
+    } else if (current >= toMinutes(event[0])) {
+      style = "running";
+    } else if (!nextFound) {
       style = "next";
       nextFound = true;
     }
